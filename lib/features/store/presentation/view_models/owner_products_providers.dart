@@ -187,6 +187,10 @@ class OwnerInventoryController extends Notifier<OwnerInventoryState> {
     ProductModel? optimistic,
     bool deleted = false,
   }) async {
+    // Keep the autoDispose notifier alive while the async request is in flight:
+    // deleting or filtering out the last visible [_OwnerProductRow] unmounts
+    // the only widget watching this provider before [action] completes.
+    final link = ref.keepAlive();
     state = state.copyWith(busyProductId: () => product.id, error: () => null);
     final List<ProductModel>? before = _list(product.tenantId);
     if (before != null && (optimistic != null || deleted)) {
@@ -197,14 +201,19 @@ class OwnerInventoryController extends Notifier<OwnerInventoryState> {
     }
     try {
       await action(product.id, product.tenantId);
+      if (!ref.mounted) return true;
       state = state.copyWith(busyProductId: () => null);
       ref.invalidate(ownerProductsProvider(product.tenantId));
       ref.invalidate(catalogProductsProvider(product.tenantId));
       return true;
     } catch (e) {
-      if (before != null) _setList(product.tenantId, before);
-      state = state.copyWith(busyProductId: () => null, error: () => e);
+      if (ref.mounted) {
+        if (before != null) _setList(product.tenantId, before);
+        state = state.copyWith(busyProductId: () => null, error: () => e);
+      }
       return false;
+    } finally {
+      link.close();
     }
   }
 }

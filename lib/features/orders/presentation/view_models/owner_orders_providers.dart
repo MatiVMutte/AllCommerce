@@ -117,34 +117,48 @@ class OwnerOrdersController extends Notifier<OwnerOrdersState> {
 
   /// Returns the updated order on success, null on failure.
   Future<OrderModel?> changeStatus(OrderModel order, OrderStatus next) async {
+    final link = ref.keepAlive();
     state = OwnerOrdersState(busyOrderId: order.id);
     try {
       final OrderModel updated = await ref
           .read(orderRepositoryProvider)
           .updateStatus(order.id, order.tenantId, next);
-      state = const OwnerOrdersState();
-      ref.invalidate(ownerOrdersProvider(order.tenantId));
-      // Push to the customer (FCM on Android; no-op if not configured).
-      unawaited(ref.read(orderRepositoryProvider).notifyCustomer(updated));
+      if (ref.mounted) {
+        state = const OwnerOrdersState();
+        ref.invalidate(ownerOrdersProvider(order.tenantId));
+        // Push to the customer (FCM on Android; no-op if not configured).
+        unawaited(ref.read(orderRepositoryProvider).notifyCustomer(updated));
+      }
       return updated;
     } catch (e) {
-      state = OwnerOrdersState(error: e);
+      if (ref.mounted) {
+        state = OwnerOrdersState(error: e);
+      }
       return null;
+    } finally {
+      link.close();
     }
   }
 
   /// Archives/unarchives an order — owner-side visibility only.
   /// Returns true on success.
   Future<bool> setArchived(OrderModel order, bool archived) async {
+    final link = ref.keepAlive();
     state = OwnerOrdersState(busyOrderId: order.id);
     try {
       await ref.read(orderRepositoryProvider).setArchived(order.id, archived);
-      state = const OwnerOrdersState();
-      ref.invalidate(ownerOrdersProvider(order.tenantId));
+      if (ref.mounted) {
+        state = const OwnerOrdersState();
+        ref.invalidate(ownerOrdersProvider(order.tenantId));
+      }
       return true;
     } catch (e) {
-      state = OwnerOrdersState(error: e);
+      if (ref.mounted) {
+        state = OwnerOrdersState(error: e);
+      }
       return false;
+    } finally {
+      link.close();
     }
   }
 }
