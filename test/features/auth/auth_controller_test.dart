@@ -55,6 +55,30 @@ void main() {
     expect(container.read(authControllerProvider), isA<AsyncData<void>>());
   });
 
+  test('signInWithGoogle success returns true', () async {
+    when(() => repository.signInWithGoogle()).thenAnswer((_) async {});
+
+    final bool ok = await container
+        .read(authControllerProvider.notifier)
+        .signInWithGoogle();
+
+    expect(ok, isTrue);
+    expect(container.read(authControllerProvider), isA<AsyncData<void>>());
+    verify(() => repository.signInWithGoogle()).called(1);
+  });
+
+  test('signInWithGoogle error returns false and state hasError', () async {
+    when(() => repository.signInWithGoogle())
+        .thenThrow(const AuthException('provider disabled'));
+
+    final bool ok = await container
+        .read(authControllerProvider.notifier)
+        .signInWithGoogle();
+
+    expect(ok, isFalse);
+    expect(container.read(authControllerProvider).hasError, isTrue);
+  });
+
   test('signIn error returns false and state hasError', () async {
     when(
       () => repository.signIn(

@@ -18,4 +18,12 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('login offers Google sign-in', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: LoginView())),
+    );
+
+    expect(find.text('Continuar con Google'), findsOneWidget);
+  });
 }

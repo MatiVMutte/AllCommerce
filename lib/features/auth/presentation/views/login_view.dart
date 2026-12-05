@@ -3,6 +3,7 @@ import 'package:all_commerce/core/utils/snackbar.dart';
 import 'package:all_commerce/core/utils/validators.dart';
 import 'package:all_commerce/features/auth/presentation/view_models/auth_providers.dart';
 import 'package:all_commerce/features/auth/presentation/widgets/auth_layout.dart';
+import 'package:all_commerce/features/auth/presentation/widgets/google_sign_in_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -112,6 +113,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
               onPressed: () => context.push('/forgot-password'),
               child: const Text('¿Olvidaste tu contraseña?'),
             ),
+            const SizedBox(height: 8),
+            const GoogleSignInSection(),
             const SizedBox(height: 8),
             AuthSwitchLink(
               question: '¿No tenés cuenta?',

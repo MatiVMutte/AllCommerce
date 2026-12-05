@@ -3,8 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 abstract final class AppConfig {
   static String get supabaseUrl => dotenv.env['SUPABASE_URL'] ?? '';
   static String get supabaseAnonKey => dotenv.env['SUPABASE_ANON_KEY'] ?? '';
-  static const String defaultPublicBaseUrl =
-      'https://allcommerce.app';
+  static const String defaultPublicBaseUrl = 'https://allcommerce.app';
 
   static String get publicBaseUrl {
     final String raw = dotenv.isInitialized
@@ -13,6 +12,12 @@ abstract final class AppConfig {
     if (raw.isEmpty) return defaultPublicBaseUrl;
     return raw.startsWith('http') ? raw : 'https://$raw';
   }
+
+  /// Deep link that brings the OAuth session back into the Android app.
+  /// Must match the intent-filter in AndroidManifest.xml and be allow-listed
+  /// in Supabase > Authentication > URL Configuration.
+  static const String authCallbackUrl =
+      'com.allgorithm.allcommerce://login-callback';
 
   /// Support WhatsApp in E.164 without '+'.
   static String get supportWhatsapp => dotenv.env['SUPPORT_WHATSAPP'] ?? '';

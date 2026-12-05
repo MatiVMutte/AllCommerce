@@ -1,6 +1,7 @@
 import 'package:all_commerce/core/constants/app_config.dart';
 import 'package:all_commerce/core/tenant/tenant_model.dart';
 import 'package:all_commerce/features/auth/data/models/user_model.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthRepository {
@@ -30,6 +31,17 @@ class AuthRepository {
 
   Future<void> signIn({required String email, required String password}) async {
     await _client.auth.signInWithPassword(email: email, password: password);
+  }
+
+  /// Starts the Google OAuth flow in the browser. The session arrives later
+  /// through [onAuthStateChange] (page reload on web, deep link on Android).
+  Future<void> signInWithGoogle() async {
+    await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kIsWeb
+          ? '${Uri.base.origin}/login'
+          : AppConfig.authCallbackUrl,
+    );
   }
 
   Future<void> signOut() => _client.auth.signOut();

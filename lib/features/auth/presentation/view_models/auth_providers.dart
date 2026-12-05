@@ -52,6 +52,16 @@ class AuthController extends Notifier<AsyncValue<void>> {
     return !result.hasError;
   }
 
+  Future<bool> signInWithGoogle() async {
+    state = const AsyncLoading<void>();
+    final AsyncValue<void> result = await AsyncValue.guard(() async {
+      await _repository.signInWithGoogle();
+      ref.read(customerModeProvider.notifier).exitCustomerMode();
+    });
+    state = result;
+    return !result.hasError;
+  }
+
   Future<SignUpResult> signUp({
     required String email,
     required String password,
