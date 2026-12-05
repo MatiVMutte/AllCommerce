@@ -5,6 +5,8 @@ import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/app_haptics.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/core/utils/snackbar.dart';
+import 'package:all_commerce/core/widgets/image_preview.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_card.dart';
 import 'package:all_commerce/core/widgets/app_confirm_sheet.dart';
@@ -20,6 +22,7 @@ import 'package:all_commerce/features/orders/data/services/whatsapp_message_buil
 import 'package:all_commerce/features/orders/presentation/view_models/owner_orders_providers.dart';
 import 'package:all_commerce/features/orders/presentation/widgets/order_discount_rows.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -199,7 +202,7 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
       OrderStatus.rejected,
     );
 
-    final Widget detailBody = Center(
+    final Widget detailBody = PageCenter(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: widget.embedded ? 680 : 720),
         child: ListView(
@@ -248,12 +251,48 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
                                 color: tokens.textPrimary,
                               ),
                             ),
-                            Text(
-                              order.customerPhoneSnapshot,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: tokens.textSecondary,
-                              ),
+                            Row(
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(
+                                    Formatters.phone(
+                                      order.customerPhoneSnapshot,
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: tokens.textSecondary,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 28,
+                                    minHeight: 28,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  tooltip: 'Copiar teléfono',
+                                  icon: Icon(
+                                    Icons.copy_rounded,
+                                    size: 14,
+                                    color: tokens.textTertiary,
+                                  ),
+                                  onPressed: () {
+                                    Clipboard.setData(
+                                      ClipboardData(
+                                        text: order.customerPhoneSnapshot,
+                                      ),
+                                    );
+                                    showAppSnackBar(
+                                      context,
+                                      'Teléfono copiado',
+                                      clearNavBar: false,
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -273,13 +312,14 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
                                 Icons.chat_bubble_outline_rounded,
                                 size: 18,
                               ),
-                              label: const Text('Escribir por WhatsApp'),
+                              label: Text(_whatsAppButtonLabel(order.status)),
                               onPressed: () => launchUrl(
                                 buildWhatsAppUri(
                                   order.customerPhoneSnapshot,
-                                  'Hola ${order.customerNameSnapshot}! '
-                                  'Te escribo de ${tenant.name} por tu '
-                                  'pedido #${order.orderNumber}.',
+                                  buildOwnerOrderWhatsAppMessage(
+                                    order: order,
+                                    tenant: tenant,
+                                  ),
                                 ),
                                 mode: LaunchMode.externalApplication,
                               ),
@@ -295,7 +335,20 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const _Section('ÍTEMS'),
+                  Row(
+                    children: <Widget>[
+                      const Expanded(child: _Section('ÍTEMS')),
+                      if (itemsAsync.hasValue)
+                        Text(
+                          _itemsSummaryLabel(itemsAsync.value!),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textTertiary,
+                          ),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   itemsAsync.when(
                     loading: () => const AppSkeleton(height: 80),
@@ -308,6 +361,11 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Row(
                               children: <Widget>[
+                                ProductThumb(
+                                  imageUrl: item.imageUrl,
+                                  title: item.titleSnapshot,
+                                ),
+                                const SizedBox(width: 10),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -344,7 +402,7 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
                                           fontWeight: FontWeight.w600,
                                           color: tokens.textPrimary,
                                         ),
-                                        maxLines: 1,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       Row(
@@ -447,13 +505,98 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
                   const SizedBox(height: 8),
                   _SummaryRow(
                     label: 'Entrega',
-                    value:
-                        order.deliveryMethod.label +
-                        (order.deliveryAddress != null &&
-                                order.deliveryAddress!.trim().isNotEmpty
-                            ? ' · ${order.deliveryAddress!.trim()}'
-                            : ''),
+                    value: order.deliveryMethod.label,
                   ),
+                  if (order.deliveryAddress != null &&
+                      order.deliveryAddress!.trim().isNotEmpty)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 6, bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: tokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Icon(
+                                Icons.place_outlined,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  order.deliveryAddress!.trim(),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: tokens.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: <Widget>[
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                icon: const Icon(Icons.copy_rounded, size: 15),
+                                label: const Text('Copiar dirección'),
+                                onPressed: () {
+                                  Clipboard.setData(
+                                    ClipboardData(
+                                      text: order.deliveryAddress!.trim(),
+                                    ),
+                                  );
+                                  showAppSnackBar(
+                                    context,
+                                    'Dirección copiada',
+                                    clearNavBar: false,
+                                  );
+                                },
+                              ),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                icon: const Icon(Icons.map_outlined, size: 15),
+                                label: const Text('Abrir en Maps'),
+                                onPressed: () => launchUrl(
+                                  Uri.parse(
+                                    'https://www.google.com/maps/search/?api=1&query='
+                                    '${Uri.encodeComponent(order.deliveryAddress!.trim())}',
+                                  ),
+                                  mode: LaunchMode.externalApplication,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   _SummaryRow(label: 'Pago', value: order.paymentMethod.label),
                   if (order.paymentNotes != null &&
                       order.paymentNotes!.trim().isNotEmpty)
@@ -650,6 +793,27 @@ class _OwnerOrderDetailViewState extends ConsumerState<OwnerOrderDetailView> {
       bottomNavigationBar: actionBar,
     );
   }
+}
+
+String _whatsAppButtonLabel(OrderStatus status) => switch (status) {
+  OrderStatus.ready => 'Avisar que está listo por WhatsApp',
+  _ => 'Escribir por WhatsApp',
+};
+
+String _itemsSummaryLabel(List<OrderItemModel> items) {
+  if (items.isEmpty) return '';
+  final String linesLabel = items.length == 1
+      ? '1 producto'
+      : '${items.length} productos';
+  final Set<String> units = items.map((OrderItemModel i) => i.unit).toSet();
+  if (units.length == 1 && units.first == 'unidad') {
+    final double totalQty = items.fold<double>(
+      0,
+      (double sum, OrderItemModel i) => sum + i.quantity,
+    );
+    return '$linesLabel · ${Formatters.qtyLabel(totalQty, 'unidad')}';
+  }
+  return linesLabel;
 }
 
 class _Section extends StatelessWidget {

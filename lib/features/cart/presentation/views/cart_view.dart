@@ -12,9 +12,10 @@ import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/core/utils/snackbar.dart';
 import 'package:all_commerce/core/utils/validators.dart';
+import 'package:all_commerce/core/widgets/image_preview.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_card.dart';
-import 'package:all_commerce/core/widgets/app_network_image.dart';
 import 'package:all_commerce/core/widgets/app_states.dart';
 import 'package:all_commerce/core/widgets/quantity_stepper.dart';
 import 'package:all_commerce/features/auth/data/models/user_model.dart';
@@ -514,7 +515,7 @@ class _CartViewState extends ConsumerState<CartView> {
                   title: const Text('Tu pedido'),
                   leading: AppBackButton(fallback: '/s/${widget.slug}'),
                 ),
-                body: Center(
+                body: PageCenter(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: wide ? 1120 : 720),
                     child: empty
@@ -924,31 +925,11 @@ class _CartTile extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Row(
           children: <Widget>[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: item.imageUrl == null
-                    ? Container(
-                        color: tokens.surfaceMuted,
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: tokens.textTertiary,
-                        ),
-                      )
-                    : AppNetworkImage(
-                        imageUrl: item.imageUrl!,
-                        placeholder: Container(color: tokens.surfaceMuted),
-                        errorBuilder: (_) => Container(
-                          color: tokens.surfaceMuted,
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            color: tokens.textTertiary,
-                          ),
-                        ),
-                      ),
-              ),
+            ProductThumb(
+              imageUrl: item.imageUrl,
+              title: item.title,
+              size: 64,
+              radius: 14,
             ),
             const SizedBox(width: 12),
             Expanded(

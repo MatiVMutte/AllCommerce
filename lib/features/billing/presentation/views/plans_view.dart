@@ -5,6 +5,7 @@ import 'package:all_commerce/core/tenant/tenant_resolver.dart';
 import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/core/utils/share_service.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_card.dart';
 import 'package:all_commerce/core/widgets/app_skeleton.dart';
@@ -52,7 +53,7 @@ class _PlansViewState extends ConsumerState<PlansView> {
         title: const Text('Planes'),
       ),
       body: SafeArea(
-        child: Center(
+        child: PageCenter(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: plansAsync.when(

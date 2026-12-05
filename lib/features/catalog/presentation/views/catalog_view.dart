@@ -7,6 +7,8 @@ import 'package:all_commerce/core/tenant/tenant_theme.dart';
 import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/app_haptics.dart';
 import 'package:all_commerce/core/utils/share_service.dart';
+import 'package:all_commerce/core/widgets/horizontal_wheel_area.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_avatar.dart';
 import 'package:all_commerce/core/widgets/app_card.dart';
 import 'package:all_commerce/core/widgets/app_skeleton.dart';
@@ -86,7 +88,7 @@ class _CatalogScaffold extends ConsumerWidget {
     final CatalogFilter filter = ref.watch(catalogFilterProvider(slug));
     final bool isWhiteLabel = ref.read(tenantResolverProvider).isWhiteLabel;
     final Color brand = tenant.primaryColorValue;
-    final Widget catalogBody = Center(
+    final Widget catalogBody = PageCenter(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1320),
         child: RefreshIndicator(
@@ -537,15 +539,17 @@ class _FeaturedShelf extends StatelessWidget {
         ),
         SizedBox(
           height: 220,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            itemCount: products.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (BuildContext context, int index) => _FeaturedCard(
-              slug: slug,
-              product: products[index],
-              tenant: tenant,
+          child: HorizontalWheelArea(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              itemCount: products.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (BuildContext context, int index) => _FeaturedCard(
+                slug: slug,
+                product: products[index],
+                tenant: tenant,
+              ),
             ),
           ),
         ),
@@ -713,28 +717,30 @@ class _SearchChipsHeader extends SliverPersistentHeaderDelegate {
           const SizedBox(height: 8),
           SizedBox(
             height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: <Widget>[
-                _CategoryChip(
-                  label: AppStrings.allCategories,
-                  selected: filter.category == null && !filter.onlyOnSale,
-                  onTap: onClear,
-                ),
-                if (hasOnSale)
+            child: HorizontalWheelArea(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: <Widget>[
                   _CategoryChip(
-                    label: 'Ofertas',
-                    icon: Icons.local_offer_rounded,
-                    selected: filter.onlyOnSale,
-                    onTap: onToggleOnSale,
+                    label: AppStrings.allCategories,
+                    selected: filter.category == null && !filter.onlyOnSale,
+                    onTap: onClear,
                   ),
-                for (final String category in present)
-                  _CategoryChip(
-                    label: ProductCategory.labelOf(category),
-                    selected: filter.category == category,
-                    onTap: () => onCategory(category),
-                  ),
-              ],
+                  if (hasOnSale)
+                    _CategoryChip(
+                      label: 'Ofertas',
+                      icon: Icons.local_offer_rounded,
+                      selected: filter.onlyOnSale,
+                      onTap: onToggleOnSale,
+                    ),
+                  for (final String category in present)
+                    _CategoryChip(
+                      label: ProductCategory.labelOf(category),
+                      selected: filter.category == category,
+                      onTap: () => onCategory(category),
+                    ),
+                ],
+              ),
             ),
           ),
         ],
@@ -820,54 +826,56 @@ class _CouponsBanner extends ConsumerWidget {
       color: Theme.of(context).scaffoldBackgroundColor,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: <Widget>[
-          for (final PublicCoupon coupon in coupons)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: coupon.code));
-                  showAppSnackBar(
-                    context,
-                    'Código ${coupon.code} copiado — pegalo en el carrito',
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.success.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: tokens.success),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        Icons.local_offer_rounded,
-                        size: 14,
-                        color: tokens.success,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${coupon.code} · ${coupon.label}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+      child: HorizontalWheelArea(
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: <Widget>[
+            for (final PublicCoupon coupon in coupons)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: coupon.code));
+                    showAppSnackBar(
+                      context,
+                      'Código ${coupon.code} copiado — pegalo en el carrito',
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.success.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: tokens.success),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.local_offer_rounded,
+                          size: 14,
                           color: tokens.success,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Text(
+                          '${coupon.code} · ${coupon.label}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.success,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

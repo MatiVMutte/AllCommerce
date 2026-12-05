@@ -152,7 +152,7 @@ class OrderRepository {
   Future<List<OrderItemModel>> listItems(String orderId) async {
     final List<dynamic> rows = await _client
         .from('order_items')
-        .select()
+        .select('*, products(image_url)')
         .eq('order_id', orderId);
     return rows
         .map((dynamic r) => OrderItemModel.fromJson(r as Map<String, dynamic>))

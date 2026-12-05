@@ -13,12 +13,14 @@ import 'package:all_commerce/core/widgets/app_snackbar.dart';
 import 'package:all_commerce/core/widgets/app_skeleton.dart';
 import 'package:all_commerce/core/widgets/app_states.dart';
 import 'package:all_commerce/core/widgets/floating_nav_bar.dart';
+import 'package:all_commerce/core/widgets/horizontal_wheel_area.dart';
+import 'package:all_commerce/core/widgets/image_preview.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/features/auth/data/models/user_model.dart';
 import 'package:all_commerce/features/auth/presentation/view_models/auth_providers.dart';
 import 'package:all_commerce/features/catalog/data/models/product_model.dart';
 import 'package:all_commerce/features/store/presentation/view_models/owner_products_providers.dart';
 import 'package:all_commerce/features/product_upload/presentation/views/product_upload_view.dart';
-import 'package:all_commerce/core/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -183,7 +185,7 @@ class OwnerProductsView extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Center(
+        child: PageCenter(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1080),
             child: listPane,
@@ -218,65 +220,71 @@ class _FilterSegmented extends ConsumerWidget {
             icon: Icons.local_offer_outlined,
           ),
         ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: <Widget>[
-          for (int i = 0; i < items.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: 8),
-            InkWell(
+    final bool wide = AdaptiveNavShell.isWide(context);
+    final List<Widget> chips = <Widget>[
+      for (int i = 0; i < items.length; i++)
+        InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () =>
+              ref.read(ownerFilterProvider.notifier).setFilter(items[i].value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: filter == items[i].value
+                  ? scheme.primary.withValues(alpha: 0.14)
+                  : tokens.surface,
               borderRadius: BorderRadius.circular(999),
-              onTap: () => ref
-                  .read(ownerFilterProvider.notifier)
-                  .setFilter(items[i].value),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: filter == items[i].value
-                      ? scheme.primary.withValues(alpha: 0.14)
-                      : tokens.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: filter == items[i].value
-                        ? scheme.primary
-                        : tokens.border,
-                    width: filter == items[i].value ? 1.4 : 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (items[i].icon != null) ...<Widget>[
-                      Icon(
-                        items[i].icon,
-                        size: 14,
-                        color: filter == items[i].value
-                            ? scheme.primary
-                            : tokens.textSecondary,
-                      ),
-                      const SizedBox(width: 5),
-                    ],
-                    Text(
-                      items[i].label,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: filter == items[i].value
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: filter == items[i].value
-                            ? scheme.primary
-                            : tokens.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+              border: Border.all(
+                color: filter == items[i].value
+                    ? scheme.primary
+                    : tokens.border,
+                width: filter == items[i].value ? 1.4 : 1,
               ),
             ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (items[i].icon != null) ...<Widget>[
+                  Icon(
+                    items[i].icon,
+                    size: 14,
+                    color: filter == items[i].value
+                        ? scheme.primary
+                        : tokens.textSecondary,
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Text(
+                  items[i].label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: filter == items[i].value
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: filter == items[i].value
+                        ? scheme.primary
+                        : tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+    if (wide) {
+      return Wrap(spacing: 6, runSpacing: 6, children: chips);
+    }
+    return HorizontalWheelArea(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: <Widget>[
+            for (int i = 0; i < chips.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(width: 8),
+              chips[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -628,33 +636,11 @@ class _OwnerProductRow extends ConsumerWidget {
           children: <Widget>[
             Opacity(
               opacity: paused ? 0.5 : 1,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: product.imageUrl == null
-                      ? Container(
-                          color: tokens.surfaceMuted,
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            size: 20,
-                            color: tokens.textTertiary,
-                          ),
-                        )
-                      : AppNetworkImage(
-                          imageUrl: product.imageUrl!,
-                          placeholder: Container(color: tokens.surfaceMuted),
-                          errorBuilder: (_) => Container(
-                            color: tokens.surfaceMuted,
-                            child: Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 20,
-                              color: tokens.textTertiary,
-                            ),
-                          ),
-                        ),
-                ),
+              child: ProductThumb(
+                imageUrl: product.imageUrl,
+                title: product.title,
+                size: 48,
+                radius: 12,
               ),
             ),
             const SizedBox(width: 12),

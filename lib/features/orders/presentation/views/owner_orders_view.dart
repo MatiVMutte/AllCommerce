@@ -8,7 +8,9 @@ import 'package:all_commerce/core/widgets/app_refresh_button.dart';
 import 'package:all_commerce/core/widgets/app_skeleton.dart';
 import 'package:all_commerce/core/widgets/app_states.dart';
 import 'package:all_commerce/core/widgets/floating_nav_bar.dart';
+import 'package:all_commerce/core/widgets/horizontal_wheel_area.dart';
 import 'package:all_commerce/core/widgets/order_status_chip.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/features/auth/data/models/user_model.dart';
 import 'package:all_commerce/features/auth/presentation/view_models/auth_providers.dart';
 import 'package:all_commerce/features/orders/data/models/order_item_model.dart';
@@ -116,36 +118,76 @@ class _OwnerOrdersViewState extends ConsumerState<OwnerOrdersView> {
           ),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 40,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
+        if (wide)
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: <Widget>[
-              _StatusChip(
-                label: 'Todos',
-                selected: statusFilter == null,
-                onTap: () => ref
-                    .read(ownerOrderStatusFilterProvider.notifier)
-                    .select(null),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: <Widget>[
+                  _StatusChip(
+                    label: 'Todos',
+                    compact: true,
+                    selected: statusFilter == null,
+                    onTap: () => ref
+                        .read(ownerOrderStatusFilterProvider.notifier)
+                        .select(null),
+                  ),
+                  for (final OrderStatus status in OrderStatus.values)
+                    _StatusChip(
+                      label: status.label,
+                      compact: true,
+                      selected: statusFilter == status,
+                      onTap: () => ref
+                          .read(ownerOrderStatusFilterProvider.notifier)
+                          .select(status),
+                    ),
+                  _StatusChip(
+                    label: 'Archivados',
+                    compact: true,
+                    selected: showArchived,
+                    onTap: () =>
+                        ref.read(ownerShowArchivedProvider.notifier).toggle(),
+                  ),
+                ],
               ),
-              for (final OrderStatus status in OrderStatus.values)
-                _StatusChip(
-                  label: status.label,
-                  selected: statusFilter == status,
-                  onTap: () => ref
-                      .read(ownerOrderStatusFilterProvider.notifier)
-                      .select(status),
-                ),
-              _StatusChip(
-                label: 'Archivados',
-                selected: showArchived,
-                onTap: () =>
-                    ref.read(ownerShowArchivedProvider.notifier).toggle(),
+            ),
+          )
+        else
+          SizedBox(
+            height: 40,
+            child: HorizontalWheelArea(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: <Widget>[
+                  _StatusChip(
+                    label: 'Todos',
+                    selected: statusFilter == null,
+                    onTap: () => ref
+                        .read(ownerOrderStatusFilterProvider.notifier)
+                        .select(null),
+                  ),
+                  for (final OrderStatus status in OrderStatus.values)
+                    _StatusChip(
+                      label: status.label,
+                      selected: statusFilter == status,
+                      onTap: () => ref
+                          .read(ownerOrderStatusFilterProvider.notifier)
+                          .select(status),
+                    ),
+                  _StatusChip(
+                    label: 'Archivados',
+                    selected: showArchived,
+                    onTap: () =>
+                        ref.read(ownerShowArchivedProvider.notifier).toggle(),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
         const SizedBox(height: 4),
         Expanded(
           child: ordersAsync.when(
@@ -285,7 +327,7 @@ class _OwnerOrdersViewState extends ConsumerState<OwnerOrdersView> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Center(
+        child: PageCenter(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1080),
             child: listPane,
@@ -301,42 +343,46 @@ class _StatusChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.compact = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(
+    final Widget chip = InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 16,
+          vertical: compact ? 6 : 9,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? Theme.of(context).colorScheme.primary
+              : tokens.surfaceMuted,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: compact ? 12.5 : 13,
+            fontWeight: FontWeight.w600,
             color: selected
-                ? Theme.of(context).colorScheme.primary
-                : tokens.surfaceMuted,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: selected
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : tokens.textPrimary,
-            ),
+                ? Theme.of(context).colorScheme.onPrimary
+                : tokens.textPrimary,
           ),
         ),
       ),
     );
+    if (compact) return chip;
+    return Padding(padding: const EdgeInsets.only(right: 8), child: chip);
   }
 }
 

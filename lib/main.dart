@@ -12,6 +12,7 @@ import 'package:all_commerce/core/widgets/app_confirm_sheet.dart';
 import 'package:all_commerce/features/orders/presentation/widgets/new_order_watcher.dart';
 import 'package:all_commerce/features/orders/presentation/widgets/order_status_watcher.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -129,6 +130,7 @@ class _AllCommerceAppState extends ConsumerState<AllCommerceApp>
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.system,
       routerConfig: ref.watch(routerProvider),
+      scrollBehavior: const _AppScrollBehavior(),
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       // El Navigator re-evalúa canHandlePop en cada cambio de historial y
@@ -365,4 +367,18 @@ class _BrandLogoTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const <PointerDeviceKind>{
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.invertedStylus,
+    PointerDeviceKind.unknown,
+  };
 }

@@ -4,6 +4,7 @@ import 'package:all_commerce/core/constants/categories.dart';
 import 'package:all_commerce/core/theme/app_brand.dart';
 import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/app_haptics.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/adaptive_nav_shell.dart';
 import 'package:all_commerce/core/widgets/app_card.dart';
 import 'package:all_commerce/core/widgets/app_snackbar.dart';
@@ -91,7 +92,7 @@ class _OwnerAiViewState extends ConsumerState<OwnerAiView> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Center(
+        child: PageCenter(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 780),
             child: Column(

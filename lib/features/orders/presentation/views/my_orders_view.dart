@@ -5,6 +5,8 @@ import 'package:all_commerce/core/tenant/tenant_model.dart';
 import 'package:all_commerce/core/tenant/tenant_resolver.dart';
 import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
+import 'package:all_commerce/core/widgets/image_preview.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/adaptive_nav_shell.dart';
 import 'package:all_commerce/core/widgets/app_avatar.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
@@ -56,7 +58,7 @@ class MyOrdersView extends ConsumerWidget {
           ),
         ],
       ),
-      body: Center(
+      body: PageCenter(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
           child: ordersAsync.when(
@@ -412,9 +414,15 @@ class _OrderDetail extends ConsumerWidget {
                   children: <Widget>[
                     for (final OrderItemModel item in items)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
                           children: <Widget>[
+                            ProductThumb(
+                              imageUrl: item.imageUrl,
+                              title: item.titleSnapshot,
+                              size: 36,
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 '${Formatters.qtyLabel(item.quantity, item.unit)} x ${item.titleSnapshot}'

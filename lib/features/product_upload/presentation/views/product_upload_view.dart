@@ -1,6 +1,7 @@
 import 'package:all_commerce/core/constants/app_strings.dart';
 import 'package:all_commerce/core/constants/product_units.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_skeleton.dart';
 import 'package:all_commerce/core/widgets/app_snackbar.dart';
@@ -428,7 +429,7 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
     return Column(
       children: <Widget>[
         Expanded(
-          child: Center(
+          child: PageCenter(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: SingleChildScrollView(

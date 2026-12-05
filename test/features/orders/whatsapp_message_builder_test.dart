@@ -1,6 +1,9 @@
+import 'package:all_commerce/core/constants/delivery_method.dart';
 import 'package:all_commerce/core/constants/order_status.dart';
+import 'package:all_commerce/core/constants/payment_method.dart';
 import 'package:all_commerce/core/constants/plans.dart';
 import 'package:all_commerce/core/tenant/tenant_model.dart';
+import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/features/cart/data/models/cart_item.dart';
 import 'package:all_commerce/features/orders/data/models/order_model.dart';
 import 'package:all_commerce/features/orders/data/services/whatsapp_message_builder.dart';
@@ -105,5 +108,57 @@ void main() {
       uri.toString(),
       'https://wa.me/5491122334455?text=Hola!%20Quiero%20pedir',
     );
+  });
+
+  test(
+    'buildOwnerOrderWhatsAppMessage adapts to status and transfer alias',
+    () {
+      final TenantModel tenant = TenantModel(
+        id: 't1',
+        slug: 'mi-local',
+        name: 'Mi Local',
+        whatsapp: '5491122334455',
+        primaryColor: '#0052FF',
+        transferAlias: 'milocal.mp',
+        plan: PlanType.trial,
+        trialStartedAt: DateTime(2024),
+        planExpiresAt: DateTime.now().add(const Duration(days: 30)),
+        isActive: true,
+        isClaimed: true,
+        createdAt: DateTime(2024),
+      );
+      final OrderModel transferOrder = OrderModel(
+        id: 'o2',
+        orderNumber: 54,
+        tenantId: 't1',
+        customerId: 'u1',
+        customerNameSnapshot: 'Matias',
+        customerPhoneSnapshot: '5491123910054',
+        status: OrderStatus.requested,
+        subtotal: 7920,
+        discount: 0,
+        total: 7920,
+        paymentMethod: PaymentMethod.transfer,
+        createdAt: DateTime(2024),
+      );
+      expect(
+        buildOwnerOrderWhatsAppMessage(order: transferOrder, tenant: tenant),
+        contains('alias milocal.mp'),
+      );
+
+      final OrderModel readyDelivery = transferOrder.copyWith(
+        status: OrderStatus.ready,
+        deliveryMethod: DeliveryMethod.delivery,
+      );
+      expect(
+        buildOwnerOrderWhatsAppMessage(order: readyDelivery, tenant: tenant),
+        contains('listo para salir a tu domicilio'),
+      );
+    },
+  );
+
+  test('Formatters.phone formats AR mobile numbers legibly', () {
+    expect(Formatters.phone('5491123910054'), '+54 9 11 2391-0054');
+    expect(Formatters.phone('1123910054'), '11 2391-0054');
   });
 }

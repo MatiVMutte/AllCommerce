@@ -5,6 +5,9 @@ import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_skeleton.dart';
 import 'package:all_commerce/core/widgets/app_snackbar.dart';
 import 'package:all_commerce/core/widgets/floating_nav_bar.dart';
+import 'package:all_commerce/core/widgets/horizontal_wheel_area.dart';
+import 'package:all_commerce/core/widgets/image_preview.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/features/product_upload/data/models/bulk_product_draft.dart';
 import 'package:all_commerce/features/product_upload/presentation/view_models/bulk_upload_controller.dart';
 import 'package:flutter/material.dart';
@@ -278,19 +281,21 @@ class _BulkStatusHeader extends ConsumerWidget {
           const SizedBox(height: 10),
           SizedBox(
             height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: state.drafts.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (BuildContext context, int index) {
-                final BulkProductDraft d = state.drafts[index];
-                return _MiniThumbTile(
-                  index: index,
-                  draft: d,
-                  selected: d.id == highlightedId,
-                  onTap: () => onTapThumbnail(d.id),
-                );
-              },
+            child: HorizontalWheelArea(
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: state.drafts.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
+                itemBuilder: (BuildContext context, int index) {
+                  final BulkProductDraft d = state.drafts[index];
+                  return _MiniThumbTile(
+                    index: index,
+                    draft: d,
+                    selected: d.id == highlightedId,
+                    onTap: () => onTapThumbnail(d.id),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -542,28 +547,33 @@ class _DraftsList extends StatelessWidget {
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        FloatingNavBar.height + 60,
-      ),
-      itemCount: visibleIndices.length,
-      itemBuilder: (BuildContext context, int pos) {
-        final int realIndex = visibleIndices[pos];
-        final BulkProductDraft draft = state.drafts[realIndex];
-        return KeyedSubtree(
-          key: GlobalObjectKey(draft.id),
-          child: _DraftCard(
-            index: realIndex,
-            draft: draft,
-            analyzing: state.analyzing,
-            publishing: state.publishing,
-            highlighted: draft.id == highlightedId,
+    return PageCenter(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 860),
+        child: ListView.builder(
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            10,
+            16,
+            FloatingNavBar.height + 60,
           ),
-        );
-      },
+          itemCount: visibleIndices.length,
+          itemBuilder: (BuildContext context, int pos) {
+            final int realIndex = visibleIndices[pos];
+            final BulkProductDraft draft = state.drafts[realIndex];
+            return KeyedSubtree(
+              key: GlobalObjectKey(draft.id),
+              child: _DraftCard(
+                index: realIndex,
+                draft: draft,
+                analyzing: state.analyzing,
+                publishing: state.publishing,
+                highlighted: draft.id == highlightedId,
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -777,40 +787,55 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Stack(
-                  children: <Widget>[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.memory(
-                        draft.imageBytes,
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.cover,
+                Tooltip(
+                  message: 'Ver foto grande',
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.zoomIn,
+                    child: GestureDetector(
+                      onTap: () => showImagePreview(
+                        context,
+                        imageBytes: draft.imageBytes,
+                        title: draft.title.trim().isEmpty
+                            ? 'Producto #${widget.index + 1}'
+                            : draft.title,
                       ),
-                    ),
-                    Positioned(
-                      left: 4,
-                      top: 4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '#${widget.index + 1}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
+                      child: Stack(
+                        children: <Widget>[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.memory(
+                              draft.imageBytes,
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                            ),
                           ),
-                        ),
+                          Positioned(
+                            left: 4,
+                            top: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '#${widget.index + 1}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

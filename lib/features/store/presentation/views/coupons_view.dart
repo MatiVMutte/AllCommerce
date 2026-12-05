@@ -1,4 +1,5 @@
 import 'package:all_commerce/core/theme/app_tokens.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/adaptive_nav_shell.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_card.dart';
@@ -52,7 +53,7 @@ class CouponsView extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: Center(
+        child: PageCenter(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: Column(

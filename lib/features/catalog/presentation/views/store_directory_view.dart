@@ -6,6 +6,8 @@ import 'package:all_commerce/core/tenant/tenant_model.dart';
 import 'package:all_commerce/core/tenant/tenant_resolver.dart';
 import 'package:all_commerce/core/theme/app_brand.dart';
 import 'package:all_commerce/core/theme/app_tokens.dart';
+import 'package:all_commerce/core/widgets/horizontal_wheel_area.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/brand_logo.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/core/utils/share_service.dart';
@@ -237,7 +239,7 @@ class _StoreDirectoryViewState extends ConsumerState<StoreDirectoryView> {
         intensity: 0.7,
         child: SafeArea(
           bottom: false,
-          child: Center(
+          child: PageCenter(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1240),
               child: LayoutBuilder(
@@ -748,29 +750,31 @@ class _ZoneChips extends StatelessWidget {
         ),
         error: (_, _) => const SizedBox.shrink(),
         data: (List<String> zones) {
-          return ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: zones.length + 1,
-            itemBuilder: (BuildContext context, int index) {
-              final bool isAll = index == 0;
-              final String? zone = isAll ? null : zones[index - 1];
-              final bool active = selected == zone;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(isAll ? 'Todas' : zone!),
-                  selected: active,
-                  showCheckmark: false,
-                  onSelected: (_) => onSelected(zone),
-                  selectedColor: scheme.primary,
-                  labelStyle: TextStyle(
-                    color: active ? scheme.onPrimary : tokens.textPrimary,
-                    fontWeight: FontWeight.w600,
+          return HorizontalWheelArea(
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: zones.length + 1,
+              itemBuilder: (BuildContext context, int index) {
+                final bool isAll = index == 0;
+                final String? zone = isAll ? null : zones[index - 1];
+                final bool active = selected == zone;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(isAll ? 'Todas' : zone!),
+                    selected: active,
+                    showCheckmark: false,
+                    onSelected: (_) => onSelected(zone),
+                    selectedColor: scheme.primary,
+                    labelStyle: TextStyle(
+                      color: active ? scheme.onPrimary : tokens.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
       ),

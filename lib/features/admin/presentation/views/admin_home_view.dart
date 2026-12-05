@@ -1,5 +1,6 @@
 import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_card.dart';
 import 'package:all_commerce/core/widgets/app_refresh_button.dart';
@@ -82,7 +83,7 @@ class _AdminHomeViewState extends ConsumerState<AdminHomeView> {
       ),
       body: SafeArea(
         bottom: false,
-        child: Center(
+        child: PageCenter(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: RefreshIndicator(
@@ -152,30 +153,26 @@ class _AdminHomeViewState extends ConsumerState<AdminHomeView> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: <Widget>[
-                        for (final (_TenantFilter f, String label)
-                            in <(_TenantFilter, String)>[
-                              (_TenantFilter.all, 'Todos'),
-                              (_TenantFilter.paying, 'Pagando'),
-                              (_TenantFilter.comped, 'Cortesía'),
-                              (_TenantFilter.trial, 'Prueba'),
-                              (_TenantFilter.expired, 'Vencidos'),
-                              (_TenantFilter.inactive, 'Inactivos'),
-                            ])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(label),
-                              selected: _filter == f,
-                              showCheckmark: false,
-                              onSelected: (_) => setState(() => _filter = f),
-                            ),
-                          ),
-                      ],
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      for (final (_TenantFilter f, String label)
+                          in <(_TenantFilter, String)>[
+                            (_TenantFilter.all, 'Todos'),
+                            (_TenantFilter.paying, 'Pagando'),
+                            (_TenantFilter.comped, 'Cortesía'),
+                            (_TenantFilter.trial, 'Prueba'),
+                            (_TenantFilter.expired, 'Vencidos'),
+                            (_TenantFilter.inactive, 'Inactivos'),
+                          ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _filter == f,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() => _filter = f),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   tenantsAsync.when(

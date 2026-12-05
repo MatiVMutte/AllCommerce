@@ -1,4 +1,5 @@
 import 'package:all_commerce/core/theme/app_tokens.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 
@@ -133,7 +134,7 @@ class _LegalDocumentScaffold extends StatelessWidget {
         title: Text(title),
       ),
       body: SafeArea(
-        child: Center(
+        child: PageCenter(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: ListView(

@@ -9,6 +9,7 @@ class OrderItemModel {
     required this.quantity,
     this.variant,
     this.unit = 'unidad',
+    this.imageUrl,
   });
 
   final String id;
@@ -30,6 +31,10 @@ class OrderItemModel {
   /// Sellable unit at order time ('unidad', 'kg'...) — snapshot.
   final String unit;
 
+  /// Current main photo of the product (not a snapshot). Null when the
+  /// product was deleted, has no photo or is not visible to the viewer.
+  final String? imageUrl;
+
   double get lineTotal => unitPrice * quantity;
 
   /// Whether this line got the wholesale price (unit below list price).
@@ -50,6 +55,8 @@ class OrderItemModel {
       quantity: (json['quantity'] as num).toDouble(),
       variant: json['variant'] as String?,
       unit: (json['unit'] as String?) ?? 'unidad',
+      imageUrl:
+          (json['products'] as Map<String, dynamic>?)?['image_url'] as String?,
     );
   }
 }

@@ -32,4 +32,34 @@ abstract final class Formatters {
   static String date(DateTime value) {
     return DateFormat('dd/MM/yyyy').format(value.toLocal());
   }
+
+  /// Formats raw E.164 / local digits into a readable phone string
+  /// (e.g. '5491123910054' -> '+54 9 11 2391-0054').
+  static String phone(String raw) {
+    final String trimmed = raw.trim();
+    final String digits = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return trimmed;
+    if (digits.length == 13 && digits.startsWith('54911')) {
+      return '+54 9 11 ${digits.substring(5, 9)}-${digits.substring(9)}';
+    }
+    if (digits.length == 13 && digits.startsWith('549')) {
+      final String local = digits.substring(3);
+      return '+54 9 ${local.substring(0, 3)} '
+          '${local.substring(3, 6)}-${local.substring(6)}';
+    }
+    if (digits.length == 12 && digits.startsWith('5411')) {
+      return '+54 11 ${digits.substring(4, 8)}-${digits.substring(8)}';
+    }
+    if (digits.length == 10 && digits.startsWith('11')) {
+      return '11 ${digits.substring(2, 6)}-${digits.substring(6)}';
+    }
+    if (digits.length == 10) {
+      return '${digits.substring(0, 3)} '
+          '${digits.substring(3, 6)}-${digits.substring(6)}';
+    }
+    if (digits.length >= 11 && !trimmed.startsWith('+')) {
+      return '+$digits';
+    }
+    return trimmed;
+  }
 }

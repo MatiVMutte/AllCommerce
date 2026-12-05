@@ -6,6 +6,8 @@ import 'package:all_commerce/core/theme/app_tokens.dart';
 import 'package:all_commerce/core/utils/app_haptics.dart';
 import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/core/utils/share_service.dart';
+import 'package:all_commerce/core/widgets/image_preview.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_snackbar.dart';
 import 'package:all_commerce/core/widgets/app_states.dart';
 import 'package:all_commerce/core/widgets/made_with_all_commerce.dart';
@@ -138,7 +140,7 @@ class _ProductDetailScaffold extends ConsumerWidget {
                 ),
               ),
             );
-            return Center(
+            return PageCenter(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1100),
                 child: LayoutBuilder(
@@ -327,16 +329,27 @@ class _ProductImageState extends State<_ProductImage> {
       return Hero(tag: 'product-${widget.product.id}', child: _fallback());
     }
     if (urls.length == 1) {
-      return Hero(
-        tag: 'product-${widget.product.id}',
-        child: AppNetworkImage(
-          imageUrl: urls.first,
-          placeholder: Container(color: widget.tokens.surfaceMuted),
-          errorBuilder: (_) => _fallback(),
+      return MouseRegion(
+        cursor: SystemMouseCursors.zoomIn,
+        child: GestureDetector(
+          onTap: () => showImagePreview(
+            context,
+            gallery: urls,
+            title: widget.product.title,
+          ),
+          child: Hero(
+            tag: 'product-${widget.product.id}',
+            child: AppNetworkImage(
+              imageUrl: urls.first,
+              placeholder: Container(color: widget.tokens.surfaceMuted),
+              errorBuilder: (_) => _fallback(),
+            ),
+          ),
         ),
       );
     }
     return MouseRegion(
+      cursor: SystemMouseCursors.zoomIn,
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
       child: Listener(
@@ -348,10 +361,18 @@ class _ProductImageState extends State<_ProductImage> {
               controller: _controller,
               itemCount: urls.length,
               onPageChanged: (int i) => setState(() => _page = i),
-              itemBuilder: (BuildContext context, int i) => AppNetworkImage(
-                imageUrl: urls[i],
-                placeholder: Container(color: widget.tokens.surfaceMuted),
-                errorBuilder: (_) => _fallback(),
+              itemBuilder: (BuildContext context, int i) => GestureDetector(
+                onTap: () => showImagePreview(
+                  context,
+                  gallery: urls,
+                  initialIndex: i,
+                  title: widget.product.title,
+                ),
+                child: AppNetworkImage(
+                  imageUrl: urls[i],
+                  placeholder: Container(color: widget.tokens.surfaceMuted),
+                  errorBuilder: (_) => _fallback(),
+                ),
               ),
             ),
             if (_hovering && _page > 0)

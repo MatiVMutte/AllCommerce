@@ -10,12 +10,14 @@ import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/core/utils/share_service.dart';
 import 'package:all_commerce/core/utils/snackbar.dart';
 import 'package:all_commerce/core/utils/validators.dart';
+import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/adaptive_nav_shell.dart';
 import 'package:all_commerce/core/widgets/app_network_image.dart';
 import 'package:all_commerce/core/widgets/section_card.dart';
 import 'package:all_commerce/core/widgets/app_snackbar.dart';
 import 'package:all_commerce/core/widgets/app_states.dart';
 import 'package:all_commerce/core/widgets/floating_nav_bar.dart';
+import 'package:all_commerce/core/widgets/horizontal_wheel_area.dart';
 import 'package:all_commerce/features/auth/data/models/user_model.dart';
 import 'package:all_commerce/features/auth/presentation/view_models/auth_providers.dart';
 import 'package:all_commerce/features/store/presentation/view_models/tenant_settings_controller.dart';
@@ -828,7 +830,7 @@ class _TenantSettingsViewState extends ConsumerState<TenantSettingsView> {
               ],
             );
 
-            return Center(
+            return PageCenter(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: twoCols ? 1100 : 820),
                 child: Form(
@@ -882,9 +884,10 @@ class _TenantSettingsViewState extends ConsumerState<TenantSettingsView> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
+                      if (AdaptiveNavShell.isWide(context))
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: <Widget>[
                             _SettingsSectionChip(
                               label: 'Todo',
@@ -894,7 +897,6 @@ class _TenantSettingsViewState extends ConsumerState<TenantSettingsView> {
                                 () => _section = _SettingsSection.all,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             _SettingsSectionChip(
                               label: 'Identidad y Color',
                               icon: Icons.storefront_outlined,
@@ -903,7 +905,6 @@ class _TenantSettingsViewState extends ConsumerState<TenantSettingsView> {
                                 () => _section = _SettingsSection.identity,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             _SettingsSectionChip(
                               label: 'Contacto y Horario',
                               icon: Icons.place_outlined,
@@ -912,7 +913,6 @@ class _TenantSettingsViewState extends ConsumerState<TenantSettingsView> {
                                 () => _section = _SettingsSection.contact,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             _SettingsSectionChip(
                               label: 'Pagos y Descuentos',
                               icon: Icons.payments_outlined,
@@ -922,8 +922,55 @@ class _TenantSettingsViewState extends ConsumerState<TenantSettingsView> {
                               ),
                             ),
                           ],
+                        )
+                      else
+                        HorizontalWheelArea(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: <Widget>[
+                                _SettingsSectionChip(
+                                  label: 'Todo',
+                                  icon: Icons.apps_rounded,
+                                  selected: _section == _SettingsSection.all,
+                                  onTap: () => setState(
+                                    () => _section = _SettingsSection.all,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _SettingsSectionChip(
+                                  label: 'Identidad y Color',
+                                  icon: Icons.storefront_outlined,
+                                  selected:
+                                      _section == _SettingsSection.identity,
+                                  onTap: () => setState(
+                                    () => _section = _SettingsSection.identity,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _SettingsSectionChip(
+                                  label: 'Contacto y Horario',
+                                  icon: Icons.place_outlined,
+                                  selected:
+                                      _section == _SettingsSection.contact,
+                                  onTap: () => setState(
+                                    () => _section = _SettingsSection.contact,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _SettingsSectionChip(
+                                  label: 'Pagos y Descuentos',
+                                  icon: Icons.payments_outlined,
+                                  selected:
+                                      _section == _SettingsSection.payments,
+                                  onTap: () => setState(
+                                    () => _section = _SettingsSection.payments,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 18),
                       if (twoCols)
                         Row(
