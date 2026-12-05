@@ -119,7 +119,7 @@ Leyenda: ✅ implementada · 🔜 backlog
 - ✅ **Panel de administración** — métricas globales, alta/gestión de
   tenants, asignación de planes.
 - ✅ **Multi-plataforma** — una app Flutter: Android, Web (PWA en
-  `allcommerce.mativmutte.workers.dev`) y Windows.
+  `allcommerce.app`) y Windows.
 - 🔜 **Cap de pedidos por plan** — free con límite de pedidos/mes (modelo
   OlaClick), complementario al límite de productos.
 - 🔜 **Moderación de locales inactivos** — ocultar del directorio locales
