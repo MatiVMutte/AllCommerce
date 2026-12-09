@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import 'package:all_commerce/features/catalog/data/models/product_model.dart';
 import 'package:all_commerce/features/product_upload/data/models/product_input.dart';
@@ -9,29 +9,53 @@ class ProductRepository {
 
   final SupabaseClient _client;
 
+  /// Column map for one products insert row.
+  @visibleForTesting
+  static Map<String, dynamic> insertRow(
+    ProductInput input,
+    String tenantId, {
+    required bool isActive,
+  }) {
+    return <String, dynamic>{
+      'tenant_id': tenantId,
+      'title': input.title,
+      'description': input.description,
+      'category': input.category,
+      'tags': input.tags,
+      'price': input.price,
+      'compare_at_price': input.compareAtPrice,
+      'wholesale_price': input.wholesalePrice,
+      'wholesale_min_qty': input.wholesaleMinQty,
+      'sku': input.sku,
+      'variants': input.variants,
+      'unit': input.unit,
+      'stock': input.stock,
+      'track_stock': input.trackStock,
+      'is_active': isActive,
+    };
+  }
+
   Future<ProductModel> create(ProductInput input, String tenantId) async {
     final Map<String, dynamic> row = await _client
         .from('products')
-        .insert(<String, dynamic>{
-          'tenant_id': tenantId,
-          'title': input.title,
-          'description': input.description,
-          'category': input.category,
-          'tags': input.tags,
-          'price': input.price,
-          'compare_at_price': input.compareAtPrice,
-          'wholesale_price': input.wholesalePrice,
-          'wholesale_min_qty': input.wholesaleMinQty,
-          'sku': input.sku,
-          'variants': input.variants,
-          'unit': input.unit,
-          'stock': input.stock,
-          'track_stock': input.trackStock,
-          'is_active': true,
-        })
+        .insert(insertRow(input, tenantId, isActive: true))
         .select()
         .single();
     return ProductModel.fromJson(row);
+  }
+
+  /// Inserts every input as a PAUSED product (`is_active: false`) in ONE
+  /// `insert` statement. A single statement is atomic in Postgres: if any
+  /// row violates the per-tenant product-limit trigger (or any constraint),
+  /// the whole statement is rolled back and nothing is created. This method
+  /// never updates or deletes existing products. Returns [inputs].length.
+  Future<int> createMany(List<ProductInput> inputs, String tenantId) async {
+    if (inputs.isEmpty) return 0;
+    await _client.from('products').insert(<Map<String, dynamic>>[
+      for (final ProductInput input in inputs)
+        insertRow(input, tenantId, isActive: false),
+    ]);
+    return inputs.length;
   }
 
   Future<String> uploadImage({

@@ -32,6 +32,7 @@ import 'package:all_commerce/features/orders/presentation/views/owner_order_deta
 import 'package:all_commerce/features/orders/presentation/views/owner_orders_view.dart';
 import 'package:all_commerce/features/ai_chat/presentation/views/owner_ai_view.dart';
 import 'package:all_commerce/features/product_upload/presentation/views/bulk_upload_view.dart';
+import 'package:all_commerce/features/product_upload/presentation/views/csv_import_view.dart';
 import 'package:all_commerce/features/product_upload/presentation/views/product_upload_view.dart';
 import 'package:all_commerce/features/store/presentation/views/owner_products_view.dart';
 import 'package:all_commerce/features/store/presentation/views/tenant_settings_view.dart';
@@ -298,6 +299,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/owner/products/bulk-upload',
         builder: (BuildContext context, GoRouterState state) =>
             const BulkUploadView(),
+      ),
+      GoRoute(
+        path: '/owner/products/csv-import',
+        builder: (BuildContext context, GoRouterState state) =>
+            const CsvImportView(),
       ),
     ],
     redirect: (BuildContext context, GoRouterState state) {

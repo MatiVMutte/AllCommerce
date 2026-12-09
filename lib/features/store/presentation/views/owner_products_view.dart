@@ -139,6 +139,17 @@ class OwnerProductsView extends ConsumerWidget {
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: () => context.push('/owner/products/csv-import'),
+              icon: const Icon(Icons.upload_file_outlined, size: 18),
+              label: const Text('Importar desde CSV'),
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
