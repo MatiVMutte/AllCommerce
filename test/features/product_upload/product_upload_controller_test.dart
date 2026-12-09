@@ -100,6 +100,39 @@ void main() {
     expect(readState().imageBytes, bytes);
   });
 
+  test('pickMain stores the image and never analyzes', () async {
+    when(() => images.pick(any()))
+        .thenAnswer((_) async => PickedImage(bytes: bytes, name: 'a.jpg'));
+    when(() => images.compress(any())).thenAnswer((_) async => bytes);
+
+    final bool picked = await controller().pickMain(ImageSource.gallery);
+
+    expect(picked, isTrue);
+    expect(readState().imageBytes, bytes);
+    expect(readState().suggestion, isNull);
+    verifyNever(() => ai.analyze(any()));
+  });
+
+  test('analyzeCurrent without an image does nothing', () async {
+    await controller().analyzeCurrent();
+
+    expect(readState().analyzing, isFalse);
+    verifyNever(() => ai.analyze(any()));
+  });
+
+  test('analyzeCurrent after pickMain analyzes once', () async {
+    when(() => images.pick(any()))
+        .thenAnswer((_) async => PickedImage(bytes: bytes, name: 'a.jpg'));
+    when(() => images.compress(any())).thenAnswer((_) async => bytes);
+    when(() => ai.analyze(any())).thenAnswer((_) async => suggestion);
+
+    await controller().pickMain(ImageSource.gallery);
+    await controller().analyzeCurrent();
+
+    expect(readState().suggestion, suggestion);
+    verify(() => ai.analyze(any())).called(1);
+  });
+
   test('cancelled pick changes nothing and skips analyze', () async {
     when(() => images.pick(any())).thenAnswer((_) async => null);
 

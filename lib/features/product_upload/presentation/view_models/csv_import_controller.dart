@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:all_commerce/core/utils/auth_error_mapper.dart';
 import 'package:all_commerce/features/catalog/presentation/view_models/catalog_providers.dart';
 import 'package:all_commerce/features/product_upload/data/models/product_input.dart';
@@ -7,6 +5,7 @@ import 'package:all_commerce/features/product_upload/data/services/csv_product_p
 import 'package:all_commerce/features/product_upload/presentation/view_models/product_upload_controller.dart';
 import 'package:all_commerce/features/store/presentation/view_models/owner_products_providers.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A picked CSV file already decoded to text.
@@ -17,28 +16,66 @@ class PickedCsv {
   final String text;
 }
 
+/// The picked file isn't a supported CSV/TXT file.
+class CsvPickException implements Exception {
+  const CsvPickException(this.message);
+
+  final String message;
+}
+
+/// Accepts only names ending in `.csv` or `.txt` (case-insensitive).
+bool isSupportedCsvFileName(String name) {
+  final String lower = name.toLowerCase();
+  return lower.endsWith('.csv') || lower.endsWith('.txt');
+}
+
 /// File-picking seam (fakeable in tests).
 abstract class CsvFileService {
   Future<PickedCsv?> pick();
 }
 
 class FilePickerCsvFileService implements CsvFileService {
-  const FilePickerCsvFileService();
+  FilePickerCsvFileService({bool? isWeb, TargetPlatform? platform})
+    : isWeb = isWeb ?? kIsWeb,
+      platform = platform ?? defaultTargetPlatform;
+
+  final bool isWeb;
+  final TargetPlatform platform;
+
+  /// On Android/iOS (web or native) the picker filters by MIME type and
+  /// `.csv` maps to `text/comma-separated-values`, which the OS pickers
+  /// don't match — files show greyed out. On mobile we pick unfiltered
+  /// and validate the extension ourselves.
+  @visibleForTesting
+  static bool usesUnfilteredPicker({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) => platform == TargetPlatform.android || platform == TargetPlatform.iOS;
 
   @override
   Future<PickedCsv?> pick() async {
+    final bool unfiltered = usesUnfilteredPicker(
+      isWeb: isWeb,
+      platform: platform,
+    );
     final PlatformFile? file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: const <String>['csv', 'txt'],
+      type: unfiltered ? FileType.any : FileType.custom,
+      allowedExtensions: unfiltered ? null : const <String>['csv', 'txt'],
     );
     if (file == null) return null;
+    if (!isSupportedCsvFileName(file.name)) {
+      throw const CsvPickException(
+        'Elegí un archivo .csv o .txt '
+        '(exportado desde Excel o Google Sheets)',
+      );
+    }
     final Uint8List bytes = await file.readAsBytes();
     return PickedCsv(name: file.name, text: decodeCsvBytes(bytes));
   }
 }
 
 final Provider<CsvFileService> csvFileServiceProvider =
-    Provider<CsvFileService>((Ref ref) => const FilePickerCsvFileService());
+    Provider<CsvFileService>((Ref ref) => FilePickerCsvFileService());
 
 class CsvImportState {
   const CsvImportState({
@@ -105,9 +142,15 @@ class CsvImportController extends Notifier<CsvImportState> {
   CsvImportState build() => const CsvImportState();
 
   Future<void> pickFile() async {
-    final PickedCsv? picked = await ref.read(csvFileServiceProvider).pick();
-    if (picked == null || !ref.mounted) return;
-    loadText(picked.name, picked.text);
+    try {
+      final PickedCsv? picked = await ref.read(csvFileServiceProvider).pick();
+      if (picked == null || !ref.mounted) return;
+      loadText(picked.name, picked.text);
+    } on CsvPickException catch (e) {
+      if (ref.mounted) {
+        state = state.copyWith(error: () => e.message);
+      }
+    }
   }
 
   void loadText(String name, String text) {

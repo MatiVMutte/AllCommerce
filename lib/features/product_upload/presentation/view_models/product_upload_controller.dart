@@ -103,12 +103,27 @@ class ProductUploadController extends Notifier<ProductUploadState> {
   AiAnalyzeService get _ai => ref.read(aiAnalyzeServiceProvider);
   ProductRepository get _products => ref.read(productRepositoryProvider);
 
-  Future<void> pickAndAnalyze(ImageSource source) async {
+  /// Picks and compresses the main photo without running the AI analysis.
+  /// Returns true when a photo was picked.
+  Future<bool> pickMain(ImageSource source) async {
     final PickedImage? picked = await _images.pick(source);
-    if (picked == null) return;
+    if (picked == null) return false;
     final Uint8List bytes = await _images.compress(picked.bytes);
     state = state.copyWith(
       imageBytes: () => bytes,
+      suggestion: () => null,
+      infoMessage: () => null,
+      error: () => null,
+    );
+    return true;
+  }
+
+  /// Runs the AI analysis on the current main photo (no-op without one).
+  /// Consumes one AI analysis from the monthly quota on each call.
+  Future<void> analyzeCurrent() async {
+    final Uint8List? bytes = state.imageBytes;
+    if (bytes == null) return;
+    state = state.copyWith(
       analyzing: true,
       suggestion: () => null,
       infoMessage: () => null,
@@ -137,6 +152,10 @@ class ProductUploadController extends Notifier<ProductUploadState> {
     } finally {
       ref.invalidate(aiUsageProvider);
     }
+  }
+
+  Future<void> pickAndAnalyze(ImageSource source) async {
+    if (await pickMain(source)) await analyzeCurrent();
   }
 
   /// Picks an extra photo appended to the gallery (no AI analysis).

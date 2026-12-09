@@ -4,6 +4,7 @@ import 'package:all_commerce/core/utils/formatters.dart';
 import 'package:all_commerce/core/widgets/page_center.dart';
 import 'package:all_commerce/core/widgets/app_back_button.dart';
 import 'package:all_commerce/core/widgets/app_skeleton.dart';
+import 'package:all_commerce/core/widgets/app_confirm_sheet.dart';
 import 'package:all_commerce/core/widgets/app_snackbar.dart';
 import 'package:all_commerce/core/constants/categories.dart';
 import 'package:all_commerce/core/tenant/tenant_model.dart';
@@ -166,6 +167,17 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
   final Map<TextEditingController, String> _aiFilled =
       <TextEditingController, String>{};
 
+  /// True while title, description or price is still empty — those are the
+  /// fields the AI fills, so only then a new photo auto-triggers analysis.
+  bool get _needsAiData =>
+      _title.text.trim().isEmpty ||
+      _description.text.trim().isEmpty ||
+      _price.text.trim().isEmpty;
+
+  /// When set, the next suggestion overwrites the filled fields (the owner
+  /// explicitly asked to replace the data with the AI result).
+  bool _overwriteNext = false;
+
   void _fill(TextEditingController controller, String? value) {
     if (value == null || value.isEmpty) return;
     final String current = controller.text.trim();
@@ -181,6 +193,28 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
     _fill(_description, suggestion.description);
     _fill(_price, suggestion.suggestedPriceArs?.toStringAsFixed(0));
     _fill(_tags, suggestion.tags.join(', '));
+    _fill(_sku, suggestion.sku);
+    if (!_categoryTouched) {
+      setState(() {
+        _category.text = ProductCategory.labelOf(suggestion.category);
+      });
+    }
+  }
+
+  /// Overwrite variant used when the owner confirms "Analizar y reemplazar":
+  /// title, description, price and tags get replaced (and marked as
+  /// AI-filled); sku and category keep the normal fill/touched rules.
+  void _applySuggestionOverwriting(AiProductSuggestion suggestion) {
+    void overwrite(TextEditingController controller, String? value) {
+      if (value == null || value.isEmpty) return;
+      controller.text = value;
+      _aiFilled[controller] = value;
+    }
+
+    overwrite(_title, suggestion.title);
+    overwrite(_description, suggestion.description);
+    overwrite(_price, suggestion.suggestedPriceArs?.toStringAsFixed(0));
+    overwrite(_tags, suggestion.tags.join(', '));
     _fill(_sku, suggestion.sku);
     if (!_categoryTouched) {
       setState(() {
@@ -310,7 +344,17 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
     ) {
       final AiProductSuggestion? suggestion = next.suggestion;
       if (suggestion != null && suggestion != previous?.suggestion) {
-        _applySuggestion(suggestion);
+        if (_overwriteNext) {
+          _applySuggestionOverwriting(suggestion);
+          _overwriteNext = false;
+        } else {
+          _applySuggestion(suggestion);
+        }
+      } else if (_overwriteNext &&
+          (previous?.analyzing ?? false) &&
+          !next.analyzing) {
+        // Analysis ended without a suggestion (error/cancelled).
+        _overwriteNext = false;
       }
       if (next.infoMessage != null &&
           next.infoMessage != previous?.infoMessage) {
@@ -446,7 +490,17 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
                         children: <Widget>[
                           _ImageSection(
                             state: state,
-                            onPick: (ImageSource source) {
+                            onPick: (ImageSource source) async {
+                              final bool picked = await ref
+                                  .read(
+                                    productUploadControllerProvider.notifier,
+                                  )
+                                  .pickMain(source);
+                              if (!picked || !context.mounted) return;
+                              // AI is only worth spending when some field the
+                              // AI fills is still empty; a reached limit only
+                              // skips the analysis, not the photo.
+                              if (!_needsAiData) return;
                               final AiUsage? usage = ref
                                   .read(aiUsageProvider)
                                   .value;
@@ -454,11 +508,11 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
                                 _showAiLimit(context);
                                 return;
                               }
-                              ref
+                              await ref
                                   .read(
                                     productUploadControllerProvider.notifier,
                                   )
-                                  .pickAndAnalyze(source);
+                                  .analyzeCurrent();
                             },
                             onPickExtra: (ImageSource source) => ref
                                 .read(productUploadControllerProvider.notifier)
@@ -490,6 +544,19 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
                                   )
                                   .removeKept(url),
                             ),
+                          if (state.imageBytes != null) ...<Widget>[
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.auto_awesome),
+                                label: const Text('Analizar con IA'),
+                                onPressed: analyzing || state.saving
+                                    ? null
+                                    : () => _analyzePressed(context),
+                              ),
+                            ),
+                          ],
                           const _AiUsageLine(),
                         ],
                       ),
@@ -890,6 +957,35 @@ class _ProductUploadViewState extends ConsumerState<ProductUploadView> {
         ),
       ],
     );
+  }
+
+  /// "Analizar con IA" button: free path when fields are still empty; with
+  /// complete data asks to confirm the overwrite first.
+  Future<void> _analyzePressed(BuildContext context) async {
+    final AiUsage? usage = ref.read(aiUsageProvider).value;
+    if (usage != null && usage.reached) {
+      _showAiLimit(context);
+      return;
+    }
+    final ProductUploadController controller = ref.read(
+      productUploadControllerProvider.notifier,
+    );
+    if (_needsAiData) {
+      await controller.analyzeCurrent();
+      return;
+    }
+    final bool? confirmed = await showAppConfirmSheet(
+      context,
+      title: '¿Reemplazar los datos con la IA?',
+      message:
+          'La IA va a reemplazar el nombre, la descripción, el precio y '
+          'las etiquetas que ya cargaste. Usa 1 análisis de IA.',
+      confirmLabel: 'Analizar y reemplazar',
+    );
+    if (confirmed == true && mounted) {
+      _overwriteNext = true;
+      await controller.analyzeCurrent();
+    }
   }
 
   void _showAiLimit(BuildContext context) {

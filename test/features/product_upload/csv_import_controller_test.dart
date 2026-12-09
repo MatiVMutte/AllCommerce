@@ -3,6 +3,7 @@ import 'package:all_commerce/features/product_upload/data/repositories/product_r
 import 'package:all_commerce/features/product_upload/data/services/csv_product_parser.dart';
 import 'package:all_commerce/features/product_upload/presentation/view_models/csv_import_controller.dart';
 import 'package:all_commerce/features/product_upload/presentation/view_models/product_upload_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -17,6 +18,16 @@ class FakeCsvFileService implements CsvFileService {
 
   @override
   Future<PickedCsv?> pick() async => result;
+}
+
+class RejectingCsvFileService implements CsvFileService {
+  const RejectingCsvFileService();
+
+  @override
+  Future<PickedCsv?> pick() => throw const CsvPickException(
+    'Elegí un archivo .csv o .txt '
+    '(exportado desde Excel o Google Sheets)',
+  );
 }
 
 void main() {
@@ -176,6 +187,25 @@ void main() {
     verifyNoMoreInteractions(products);
   });
 
+  test('rejected file extension surfaces an error, repo untouched', () async {
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        productRepositoryProvider.overrideWithValue(products),
+        csvFileServiceProvider.overrideWithValue(
+          const RejectingCsvFileService(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await controller().pickFile();
+
+    expect(readState().error, contains('.csv o .txt'));
+    expect(readState().table, isNull);
+    verifyZeroInteractions(products);
+  });
+
   test('reset clears state without repo calls', () async {
     await controller().pickFile();
     controller().reset();
@@ -183,5 +213,51 @@ void main() {
     expect(readState().table, isNull);
     expect(readState().rows, isEmpty);
     verifyNoMoreInteractions(products);
+  });
+
+  group('usesUnfilteredPicker', () {
+    test('true on mobile, false on desktop — web or native', () {
+      for (final bool web in <bool>[true, false]) {
+        expect(
+          FilePickerCsvFileService.usesUnfilteredPicker(
+            isWeb: web,
+            platform: TargetPlatform.android,
+          ),
+          isTrue,
+        );
+        expect(
+          FilePickerCsvFileService.usesUnfilteredPicker(
+            isWeb: web,
+            platform: TargetPlatform.iOS,
+          ),
+          isTrue,
+        );
+        for (final TargetPlatform p in <TargetPlatform>[
+          TargetPlatform.windows,
+          TargetPlatform.macOS,
+          TargetPlatform.linux,
+        ]) {
+          expect(
+            FilePickerCsvFileService.usesUnfilteredPicker(
+              isWeb: web,
+              platform: p,
+            ),
+            isFalse,
+            reason: '$p (web=$web) should use the filtered picker',
+          );
+        }
+      }
+    });
+  });
+
+  group('isSupportedCsvFileName', () {
+    test('accepts .csv/.txt case-insensitively only', () {
+      for (final String ok in <String>['a.csv', 'A.CSV', 'x.txt']) {
+        expect(isSupportedCsvFileName(ok), isTrue, reason: ok);
+      }
+      for (final String bad in <String>['a.xlsx', 'csv', 'a.csv.pdf']) {
+        expect(isSupportedCsvFileName(bad), isFalse, reason: bad);
+      }
+    });
   });
 }
